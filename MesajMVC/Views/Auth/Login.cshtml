@@ -1,0 +1,111 @@
+﻿@model MesajMVC.Models.LoginViewModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MesajApp - Hoş Geldiniz</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .gateway-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            overflow: hidden;
+            max-width: 850px;
+            width: 100%;
+        }
+
+        .left-banner {
+            background: linear-gradient(135deg, #4c51bf 0%, #667eea 100%);
+            color: white;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .right-form {
+            padding: 3rem;
+        }
+
+        .btn-custom {
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+            .btn-custom:hover {
+                background: #764ba2;
+                color: white;
+                transform: translateY(-2px);
+            }
+    </style>
+</head>
+<body>
+
+    <div class="container d-flex justify-content-center">
+        <div class="gateway-container">
+            <div class="row g-0">
+
+                <div class="col-md-5 left-banner d-none d-md-flex text-center text-md-start">
+                    <h2 class="fw-bold mb-3">MesajApp'e<br>Hoş Geldin!</h2>
+                    <p class="text-white-50 mb-4">SignalR altyapısı ile güçlendirilmiş, gerçek zamanlı ve kesintisiz mesajlaşmanın keyfini çıkarın.</p>
+                    <div class="mt-auto">
+                        <small class="text-white-50">Akdeniz Üniversitesi © 2026</small>
+                    </div>
+                </div>
+
+                <div class="right-form col-md-7 col-12">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="fw-bold text-dark m-0">Hesap Erişimi</h4>
+                        <a href="/Auth/Register" class="btn btn-sm btn-outline-primary px-3 fw-bold">Yeni Kayıt Oluştur</a>
+                    </div>
+
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="alert alert-danger text-center py-2" style="font-size: 0.9rem;">
+                            @ViewBag.Error
+                        </div>
+                    }
+
+                    <form asp-action="Login" asp-controller="Auth" method="post">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-bold">KULLANICI ADI</label>
+                            <input type="text" class="form-control form-control-lg bg-light border-0" placeholder="Kullanıcı adınızı yazın" asp-for="UserName" required autocomplete="off">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted small fw-bold">ŞİFRE</label>
+                            <input type="password" class="form-control form-control-lg bg-light border-0" placeholder="••••••••" asp-for="Password" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-custom btn-lg w-100 mb-3 shadow-sm">Sisteme Giriş Yap</button>
+                    </form>
+
+                    <div class="text-center mt-3 d-md-none">
+                        <span class="text-muted small">Akdeniz Üniversitesi © 2026</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

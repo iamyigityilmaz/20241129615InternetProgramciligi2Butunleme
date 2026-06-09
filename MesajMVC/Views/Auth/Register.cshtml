@@ -1,0 +1,77 @@
+﻿@model MesajMVC.Models.RegisterViewModel
+@{
+    Layout = null; 
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kayıt Ol - MesajApp</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .register-card {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 2rem;
+            max-width: 500px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-card">
+        <h3 class="text-center mb-4 text-primary fw-bold">MesajApp'e Katıl</h3>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger">@ViewBag.Error</div>
+        }
+
+        <form asp-action="Register" asp-controller="Auth" method="post" enctype="multipart/form-data">
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Ad</label>
+                    <input type="text" class="form-control" asp-for="FirstName" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Soyad</label>
+                    <input type="text" class="form-control" asp-for="LastName" required>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Kullanıcı Adı</label>
+                <input type="text" class="form-control" asp-for="UserName" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">E-Posta</label>
+                <input type="email" class="form-control" asp-for="Email" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Şifre</label>
+                <input type="password" class="form-control" asp-for="Password" required>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label text-success fw-bold">Profil Fotoğrafı Seç (İsteğe Bağlı)</label>
+                <input type="file" class="form-control" asp-for="ProfileImage" accept="image/*">
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-bold fs-5">Kayıt Ol</button>
+        </form>
+    </div>
+</body>
+</html>

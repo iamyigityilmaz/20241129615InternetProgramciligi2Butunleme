@@ -1,0 +1,968 @@
+﻿@using System.Security.Claims
+@{
+    ViewData["Title"] = "Mesajlaşma";
+    var currentUserName = User.Identity?.Name ?? "Kullanıcı";
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+
+<style>
+    body {
+        background-color: #2b2d31;
+        color: #dcddde;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .chat-app {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .sidebar {
+        width: 320px;
+        background: #2b2d31;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #1e1f22;
+    }
+
+    .profile-header {
+        padding: 20px;
+        background: #1e1f22;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #111214;
+    }
+
+        .profile-header .user-info {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+            padding: 5px;
+            border-radius: 8px;
+        }
+
+            .profile-header .user-info:hover {
+                background: #2b2d31;
+            }
+
+        .profile-header img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #5865f2;
+            margin-right: 12px;
+        }
+
+    .action-buttons {
+        padding: 15px;
+        display: flex;
+        gap: 10px;
+        background: #2b2d31;
+    }
+
+    .sidebar-search {
+        padding: 0 15px 15px 15px;
+        background: #2b2d31;
+    }
+
+    .btn-discord {
+        background-color: #5865f2;
+        color: white;
+        border: none;
+        flex: 1;
+        font-weight: 500;
+        font-size: 0.9rem;
+        transition: 0.2s;
+    }
+
+        .btn-discord:hover {
+            background-color: #4752c4;
+            color: white;
+        }
+
+    .btn-discord-outline {
+        background-color: transparent;
+        border: 1px solid #4e5058;
+        color: #dbdee1;
+        flex: 1;
+        transition: 0.2s;
+    }
+
+        .btn-discord-outline:hover {
+            background-color: #4e5058;
+            color: white;
+        }
+
+    .item-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        overflow-y: auto;
+        flex: 1;
+        padding: 10px;
+    }
+
+        .item-list li {
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+            transition: 0.2s;
+        }
+
+            .item-list li:hover {
+                background: #35373c;
+                color: white;
+            }
+
+            .item-list li img {
+                width: 35px;
+                height: 35px;
+                border-radius: 50%;
+                margin-right: 12px;
+            }
+
+            .item-list li .name {
+                font-weight: 500;
+            }
+
+    .active-chat {
+        background: #404249 !important;
+        border-left: 4px solid #5865f2;
+    }
+
+    .chat-box {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #313338;
+    }
+
+    .chat-header {
+        padding: 20px;
+        border-bottom: 1px solid #2b2d31;
+        display: flex;
+        align-items: center;
+        background: #313338;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+        .chat-header img {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            margin-right: 15px;
+        }
+
+        .chat-header h5 {
+            margin: 0;
+            font-weight: bold;
+            color: white;
+        }
+
+    .chat-history {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .empty-chat {
+        text-align: center;
+        color: #80848e;
+        margin-top: auto;
+        margin-bottom: auto;
+    }
+
+    .message-row {
+        display: flex;
+        width: 100%;
+        margin-bottom: 5px;
+    }
+
+    .message-me {
+        background-color: #5865f2 !important;
+        color: white !important;
+        border: none !important;
+        border-bottom-right-radius: 2px !important;
+    }
+
+    .message-other {
+        background-color: #383a40 !important;
+        color: #dcddde !important;
+        border: none !important;
+        border-bottom-left-radius: 2px !important;
+    }
+
+    .message-content {
+        max-width: 70%;
+    }
+
+        .message-content .sender {
+            font-weight: bold;
+            font-size: 0.85rem;
+            margin-bottom: 2px;
+        }
+
+        .message-content .time {
+            font-size: 0.7rem;
+            opacity: 0.8;
+            margin-left: 8px;
+            font-weight: normal;
+        }
+
+        .message-content .text {
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+    .chat-input-area {
+        padding: 20px;
+        background: #313338;
+    }
+
+    .input-wrapper {
+        background: #383a40;
+        border-radius: 8px;
+        display: flex;
+        padding: 10px 15px;
+        align-items: center;
+    }
+
+        .input-wrapper input {
+            border: none;
+            background: transparent;
+            color: #dcddde;
+            flex: 1;
+            outline: none;
+            font-size: 0.95rem;
+        }
+
+        .input-wrapper button {
+            background: transparent;
+            border: none;
+            color: #b5bac1;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+            .input-wrapper button:hover {
+                color: white;
+            }
+
+    .modal-content {
+        background-color: #313338;
+        color: white;
+        border: 1px solid #1e1f22;
+    }
+
+    .modal-header {
+        border-bottom: 1px solid #1e1f22;
+    }
+
+    .modal-footer {
+        border-top: 1px solid #1e1f22;
+    }
+
+    .form-control-dark {
+        background-color: #1e1f22;
+        border: 1px solid #1e1f22;
+        color: white;
+    }
+
+        .form-control-dark::placeholder {
+            color: #949ba4;
+        }
+
+        .form-control-dark:focus {
+            background-color: #1e1f22;
+            color: white;
+            border-color: #5865f2;
+            box-shadow: none;
+        }
+
+    .search-results {
+        color: #b5bac1;
+    }
+</style>
+
+<div class="chat-app">
+    <div class="sidebar">
+        <div class="profile-header">
+            <div class="user-info" data-bs-toggle="modal" data-bs-target="#profileModal">
+                <img src="/images/profiles/@ViewBag.ProfileImage" id="myProfileImg" alt="Profil">
+                <div>
+                    <span class="d-block fw-bold text-white">@currentUserName</span>
+                    <small style="color: #b5bac1; font-size: 0.75rem;">Profili Düzenle ⚙️</small>
+                </div>
+            </div>
+            <a href="/Auth/Logout" class="text-danger" title="Çıkış Yap">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            </a>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-discord" data-bs-toggle="modal" data-bs-target="#searchModal">Kişi Bul</button>
+            <button class="btn btn-discord-outline" data-bs-toggle="modal" data-bs-target="#groupModal">Grup Kur</button>
+        </div>
+
+        <div class="sidebar-search">
+            <input type="text" id="chatSearchInput" class="form-control form-control-dark form-control-sm" placeholder="Sohbetlerde ara..." autocomplete="off">
+        </div>
+
+        <ul class="item-list" id="chatList">
+        </ul>
+    </div>
+
+    <div class="chat-box">
+        <div class="chat-header">
+            <img src="/images/profiles/noimage.jpg" alt="avatar" id="currentChatImg">
+            <div>
+                <h5 id="currentChatName">Hoş Geldin</h5>
+            </div>
+        </div>
+
+        <div class="chat-history" id="chatHistory">
+            <div class="empty-chat">
+                <h4>Hoş Geldin, @currentUserName!</h4>
+                <p>Mesajlaşmaya başlamak için soldan bir kişi ara veya bir grup kur.</p>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <div class="input-wrapper">
+                <button id="attachButton" title="Dosya Ekle" class="me-2" onclick="document.getElementById('fileAttachment').click()">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                </button>
+                <input type="file" id="fileAttachment" style="display: none;">
+
+                <input type="text" id="messageInput" placeholder="Mesajınızı yazın..." autocomplete="off">
+                <button id="sendButton">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="profileModal" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Profilini Düzenle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img src="/images/profiles/@ViewBag.ProfileImage" class="rounded-circle mb-3 border border-2 border-primary" width="100" height="100" style="object-fit:cover;">
+
+                <div class="mb-3 p-2 rounded" style="background-color: #1e1f22; border: 1px solid #111214;">
+                    <span class="fw-bold text-white fs-5">@@@currentUserName</span>
+                </div>
+
+                <div class="mb-3 text-start">
+                    <label class="form-label" style="color: #b5bac1; font-size: 12px; font-weight: bold;">İSİM</label>
+                    <input type="text" id="editFirstName" class="form-control form-control-dark form-control-sm mb-2" placeholder="Adınız">
+
+                    <label class="form-label" style="color: #b5bac1; font-size: 12px; font-weight: bold;">SOYİSİM</label>
+                    <input type="text" id="editLastName" class="form-control form-control-dark form-control-sm mb-2" placeholder="Soyadınız">
+
+                    <button id="saveProfileBtn" class="btn btn-success w-100 btn-sm mb-3">İsim Bilgilerini Kaydet</button>
+                </div>
+
+                <hr style="border-color: #1e1f22;">
+
+                <form asp-action="UpdateProfileImage" asp-controller="Home" method="post" enctype="multipart/form-data">
+                    <label class="form-label text-start w-100" style="color: #b5bac1; font-size: 12px; font-weight: bold;">PROFİL FOTOĞRAFI</label>
+                    <input type="file" name="newImage" class="form-control form-control-dark form-control-sm mb-2" accept="image/*" required>
+                    <button type="submit" class="btn btn-discord w-100 btn-sm">Fotoğrafı Güncelle</button>
+                </form>
+
+                <form asp-action="RemoveProfileImage" asp-controller="Home" method="post" class="mt-2">
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">Fotoğrafı Kaldır</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="searchModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Kişi Ara (Anlık)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group mb-3">
+                    <span class="input-group-text border-0" style="background-color:#1e1f22; color:#b5bac1;">@@</span>
+                    <input type="text" id="searchUsernameInput" class="form-control form-control-dark" placeholder="Aramak istediğiniz ismi yazın..." autocomplete="off">
+                </div>
+                <div id="searchResultsArea" class="search-results mt-3">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="groupModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Yeni Grup Oluştur</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold" style="color: #b5bac1; font-size: 12px;">GRUP ADI</label>
+                    <input type="text" id="newGroupName" class="form-control form-control-dark" placeholder="Grup İsmi">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold" style="color: #b5bac1; font-size: 12px;">GRUP FOTOĞRAFI (İsteğe Bağlı)</label>
+                    <input type="file" id="newGroupImage" class="form-control form-control-dark" accept="image/*">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold" style="color: #b5bac1; font-size: 12px;">KİŞİ EKLE (Canlı Arama)</label>
+                    <input type="text" id="groupUserSearchInput" class="form-control form-control-dark" placeholder="Kullanıcı ara..." autocomplete="off">
+                </div>
+                <div id="groupSearchResults" class="search-results mb-3" style="max-height: 150px; overflow-y: auto;"></div>
+
+                <label class="form-label fw-bold" style="color: #b5bac1; font-size: 12px;">EKLENECEK KİŞİLER</label>
+                <ul id="selectedUsersList" class="list-unstyled p-2 rounded" style="background:#23272a; min-height: 50px;"></ul>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-discord w-100" onclick="submitNewGroup()">Grubu Oluştur</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="groupInfoModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Grup Detayları</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img src="" id="infoModalImg" class="rounded-circle mb-3 border border-2 border-primary" width="100" height="100" style="object-fit:cover;">
+                <h4 id="infoModalName" class="text-white fw-bold"></h4>
+
+                <hr style="border-color: #1e1f22;">
+                <h6 class="text-start text-muted fw-bold mb-3">ÜYELER VE YÖNETİM</h6>
+                <div id="groupMembersList" class="text-start" style="max-height: 250px; overflow-y: auto; padding-right: 5px;">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+
+<script>
+    const apiBaseUrl = "https://localhost:7197";
+     const currentUserName = "@currentUserName";
+     const currentUserId = "@currentUserId";
+
+    document.getElementById('chatSearchInput').addEventListener('keyup', function() {
+        var searchValue = this.value.toLowerCase();
+        var chatItems = document.querySelectorAll('#chatList li');
+        chatItems.forEach(item => {
+            var chatName = item.querySelector('.name').textContent.toLowerCase();
+            item.style.display = chatName.includes(searchValue) ? 'flex' : 'none';
+        });
+    });
+
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl(apiBaseUrl + "/chathub?user=" + currentUserName)
+        .build();
+
+    function bindRoomClickEvents() {
+        const chatRooms = document.querySelectorAll('#chatList li');
+        chatRooms.forEach(room => {
+            const newRoom = room.cloneNode(true);
+            room.parentNode.replaceChild(newRoom, room);
+
+            newRoom.addEventListener('click', async function() {
+                const prevRoomName = document.getElementById('currentChatName').innerText;
+
+                document.querySelectorAll('#chatList li').forEach(r => r.classList.remove('active-chat'));
+                this.classList.add('active-chat');
+
+                const roomName = this.querySelector('.name').textContent;
+                const roomImg = this.querySelector('img').src;
+
+                const roomId = this.getAttribute('data-id');
+                const isGroup = this.getAttribute('data-isgroup');
+
+                const chatNameEl = document.getElementById('currentChatName');
+                chatNameEl.innerText = roomName;
+                chatNameEl.setAttribute('data-room-id', roomId);
+                chatNameEl.setAttribute('data-is-group', isGroup);
+
+                const headerEl = document.querySelector('.chat-header');
+                headerEl.style.cursor = isGroup === 'true' ? 'pointer' : 'default';
+                headerEl.title = isGroup === 'true' ? 'Grup detaylarını görmek için tıklayın' : '';
+
+                document.getElementById('currentChatImg').src = roomImg;
+
+                if(connection.state === signalR.HubConnectionState.Connected) {
+                    connection.invoke("LeaveRoom", prevRoomName);
+                    connection.invoke("JoinRoom", roomName);
+                }
+
+                const chatHistory = document.getElementById("chatHistory");
+                chatHistory.innerHTML = '<div class="empty-chat"><h4>Yükleniyor...</h4></div>';
+
+                try {
+                    const response = await fetch(`${apiBaseUrl}/api/chat/history/${roomName}?user=${currentUserName}`);
+                    const messages = await response.json();
+
+                    chatHistory.innerHTML = '';
+                    if(messages.length === 0) {
+                        chatHistory.innerHTML = `<div class="empty-chat"><h4>${roomName}</h4><p>Mesajlaşmaya başlayabilirsiniz.</p></div>`;
+                    } else {
+                        messages.forEach(msg => appendMessage(msg.senderUsername, msg.displayName, msg.message, msg.time));
+                    }
+                } catch (err) {
+                    chatHistory.innerHTML = '<div class="empty-chat"><h4>Geçmiş yüklenemedi.</h4></div>';
+                }
+            });
+        });
+    }
+
+    async function loadMyChats() {
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/chat/my-chats/${currentUserName}`);
+            const myChats = await response.json();
+            const chatList = document.getElementById('chatList');
+            chatList.innerHTML = '';
+
+            myChats.forEach(chat => {
+                const newChatHTML = `
+                    <li data-id="${chat.id}" data-isgroup="${chat.isGroup}">
+                        <img src="/images/profiles/${chat.image}" alt="avatar">
+                        <div class="name">${chat.name}</div>
+                    </li>
+                `;
+                chatList.insertAdjacentHTML('beforeend', newChatHTML);
+            });
+            bindRoomClickEvents();
+        } catch (err) {
+            bindRoomClickEvents();
+        }
+    }
+
+    loadMyChats().then(() => {
+        connection.start().then(function() {
+            const defaultRoomEl = document.querySelector('.active-chat .name');
+            if(defaultRoomEl) {
+                connection.invoke("JoinRoom", defaultRoomEl.textContent);
+            }
+        }).catch(function(err) {});
+    });
+
+    connection.on("ReceiveMessage", function (senderUsername, displayName, targetRoom, message, time) {
+        const currentChat = document.getElementById('currentChatName').innerText;
+        const chatList = document.getElementById('chatList');
+        let exists = false;
+
+        document.querySelectorAll('#chatList li .name').forEach(nameSpan => {
+            if(nameSpan.textContent === targetRoom) exists = true;
+        });
+
+        if(!exists && senderUsername !== currentUserName) {
+            const newChatHTML = `
+                <li style="transition: 0.5s;" data-id="0" data-isgroup="false">
+                    <img src="/images/profiles/noimage.jpg" alt="avatar">
+                    <div class="name">${targetRoom}</div>
+                    <span class="badge bg-danger ms-auto" style="font-size:0.6rem;">YENİ</span>
+                </li>
+            `;
+            chatList.insertAdjacentHTML('afterbegin', newChatHTML);
+            bindRoomClickEvents();
+        }
+
+        if(currentChat === targetRoom) {
+            appendMessage(senderUsername, displayName, message, time);
+        } else {
+            document.querySelectorAll('#chatList li').forEach(li => {
+                if(li.querySelector('.name').textContent === targetRoom) {
+                    li.style.backgroundColor = "#5865f2";
+                    li.style.color = "white";
+                    setTimeout(() => {
+                        li.style.backgroundColor = "";
+                        const badge = li.querySelector('.badge');
+                        if(badge) badge.remove();
+                    }, 4000);
+                }
+            });
+        }
+    });
+
+    function appendMessage(senderUsername, displayName, message, time) {
+        const isMe = senderUsername === currentUserName;
+        const alignClass = isMe ? "justify-content-end" : "";
+        const bubbleClass = isMe ? "message-me" : "message-other";
+
+        const msgDiv = document.createElement("div");
+        msgDiv.className = `message-row ${alignClass}`;
+        msgDiv.innerHTML = `
+            <div class="message-content">
+                <div class="message ${bubbleClass}" style="padding: 10px 15px;">
+                    <div class="sender d-flex justify-content-between align-items-center mb-1">
+                        <span class="sender-name">${displayName}</span>
+                        <span class="time">${time}</span>
+                    </div>
+                    <div class="text">${message}</div>
+                </div>
+            </div>
+        `;
+        const chatHistory = document.getElementById("chatHistory");
+        const emptyChat = chatHistory.querySelector(".empty-chat");
+        if (emptyChat) emptyChat.remove();
+
+        chatHistory.appendChild(msgDiv);
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    document.getElementById("sendButton").addEventListener("click", function () {
+        const input = document.getElementById("messageInput");
+        const roomName = document.getElementById("currentChatName").innerText;
+        const message = input.value.trim();
+
+        if(message === "" || roomName === "Hoş Geldin") return;
+
+        connection.invoke("SendMessage", currentUserId, currentUserName, roomName, message);
+        input.value = "";
+    });
+
+    document.getElementById("messageInput").addEventListener("keypress", function (e) {
+        if (e.key === 'Enter') document.getElementById("sendButton").click();
+    });
+
+
+    document.querySelector('.chat-header').addEventListener('click', function() {
+        const roomId = document.getElementById('currentChatName').getAttribute('data-room-id');
+        const isGroup = document.getElementById('currentChatName').getAttribute('data-is-group');
+
+        if (isGroup === 'true' && roomId) {
+            openGroupInfo(roomId);
+        }
+    });
+
+    async function openGroupInfo(roomId) {
+        try {
+            const res = await fetch(`${apiBaseUrl}/api/chat/group-details/${roomId}`);
+            if (!res.ok) return;
+            const group = await res.json();
+
+            document.getElementById('infoModalName').innerText = group.name;
+            document.getElementById('infoModalImg').src = `/images/profiles/${group.imageUrl}`;
+
+            const membersList = document.getElementById('groupMembersList');
+            membersList.innerHTML = '';
+
+            const myMemberInfo = group.members.find(m => m.userId === currentUserId);
+            const myRole = myMemberInfo ? myMemberInfo.role : 'Uye';
+
+            group.members.forEach(m => {
+                let badgeClass = m.role === 'Kurucu' ? 'bg-danger' : (m.role === 'Admin' ? 'bg-primary' : 'bg-secondary');
+                let buttonsHtml = '';
+
+                if (m.userId !== currentUserId) {
+                    if (myRole === 'Kurucu') {
+                        let roleBtn = m.role === 'Admin'
+                            ? `<button class="btn btn-sm btn-outline-warning ms-1 py-0 px-2 fw-bold" onclick="changeRole(${group.id}, '${m.userId}', 'Uye')">Adminliği Al</button>`
+                            : `<button class="btn btn-sm btn-outline-success ms-1 py-0 px-2 fw-bold" onclick="changeRole(${group.id}, '${m.userId}', 'Admin')">Admin Yap</button>`;
+
+                        buttonsHtml = `${roleBtn} <button class="btn btn-sm btn-outline-danger ms-1 py-0 px-2 fw-bold" onclick="kickUser(${group.id}, '${m.userId}')">At</button>`;
+                    } else if (myRole === 'Admin' && m.role === 'Uye') {
+                        buttonsHtml = `<button class="btn btn-sm btn-outline-danger ms-1 py-0 px-2 fw-bold" onclick="kickUser(${group.id}, '${m.userId}')">At</button>`;
+                    }
+                }
+
+                membersList.innerHTML += `
+                    <div class="d-flex align-items-center justify-content-between mb-2 p-2 rounded" style="background:#1e1f22;">
+                        <div class="d-flex align-items-center">
+                            <img src="/images/profiles/${m.profileImage}" class="rounded-circle me-2 border border-secondary" width="35" height="35" style="object-fit:cover;">
+                            <span class="text-white fw-bold">@@${m.username}</span>
+                            <span class="badge ${badgeClass} ms-2" style="font-size:0.6rem;">${m.role}</span>
+                        </div>
+                        <div>
+                            ${buttonsHtml}
+                        </div>
+                    </div>
+                `;
+            });
+
+            const modalEl = document.getElementById('groupInfoModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function kickUser(groupId, targetUserId) {
+        if(!confirm("Kullanıcıyı gruptan atmak istediğine emin misin?")) return;
+
+        try {
+            const res = await fetch(`${apiBaseUrl}/api/chat/kick-user`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ groupId: groupId, actorId: currentUserId, targetUserId: targetUserId })
+            });
+
+            if (res.ok) {
+                openGroupInfo(groupId); 
+            } else {
+                alert("Bunun için yetkiniz yok.");
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function changeRole(groupId, targetUserId, newRole) {
+        try {
+            const res = await fetch(`${apiBaseUrl}/api/chat/update-role`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ groupId: groupId, actorId: currentUserId, targetUserId: targetUserId, newRole: newRole })
+            });
+
+            if (res.ok) {
+                openGroupInfo(groupId); 
+            } else {
+                alert("Sadece Kurucu rol değiştirebilir.");
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    let searchTimeout;
+    document.getElementById("searchUsernameInput").addEventListener("input", function() {
+        clearTimeout(searchTimeout);
+        const searchInput = this.value.trim();
+        const resultsArea = document.getElementById("searchResultsArea");
+
+        if(searchInput === "") {
+            resultsArea.innerHTML = "";
+            return;
+        }
+        resultsArea.innerHTML = "<div class='text-center mt-3 text-muted'>Aranıyor...</div>";
+        searchTimeout = setTimeout(async () => {
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/user/search/${searchInput}`);
+                if(!response.ok) {
+                    resultsArea.innerHTML = "<div class='text-center mt-3 text-warning'>Kullanıcı bulunamadı.</div>";
+                    return;
+                }
+                const users = await response.json();
+                resultsArea.innerHTML = "";
+                users.forEach(u => {
+                    const userDiv = document.createElement("div");
+                    userDiv.className = "d-flex align-items-center justify-content-between p-2 mb-2 rounded";
+                    userDiv.style.backgroundColor = "#1e1f22";
+                    userDiv.innerHTML = `
+                        <div class="d-flex align-items-center">
+                            <img src="/images/profiles/${u.profileImage}" class="rounded-circle me-3 border border-secondary" style="width: 40px; height: 40px; object-fit: cover;">
+                            <span class="text-white fw-bold">@@${u.username}</span>
+                        </div>
+                        <button class="btn btn-sm btn-success start-chat-btn" data-username="${u.username}" data-img="/images/profiles/${u.profileImage}">Sohbet Başlat</button>
+                    `;
+                    resultsArea.appendChild(userDiv);
+                });
+                document.querySelectorAll('.start-chat-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const targetUser = this.getAttribute('data-username');
+                        const targetImg = this.getAttribute('data-img');
+                        const chatList = document.getElementById('chatList');
+                        let existingNode = null;
+                        document.querySelectorAll('#chatList li .name').forEach(nameSpan => {
+                            if(nameSpan.textContent === targetUser) existingNode = nameSpan.closest('li');
+                        });
+                        if(!existingNode) {
+                            const newChatHTML = `
+                                <li data-id="0" data-isgroup="false">
+                                    <img src="${targetImg}" alt="avatar">
+                                    <div class="name">${targetUser}</div>
+                                </li>
+                            `;
+                            chatList.insertAdjacentHTML('beforeend', newChatHTML);
+                            bindRoomClickEvents();
+                            existingNode = chatList.lastElementChild;
+                        }
+                        const searchModalEl = document.getElementById('searchModal');
+                        const modal = bootstrap.Modal.getInstance(searchModalEl);
+                        modal.hide();
+                        document.getElementById("searchUsernameInput").value = "";
+                        resultsArea.innerHTML = "";
+                        existingNode.click();
+                    });
+                });
+            } catch(err) {
+                resultsArea.innerHTML = "<div class='text-center mt-3 text-danger'>Bağlantı hatası.</div>";
+            }
+        }, 500);
+    });
+
+    document.getElementById("saveProfileBtn").addEventListener("click", async function() {
+        const firstName = document.getElementById("editFirstName").value.trim();
+        const lastName = document.getElementById("editLastName").value.trim();
+        const btn = this;
+        btn.innerHTML = "Kaydediliyor...";
+        btn.disabled = true;
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/user/update-profile`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: currentUserId, firstName: firstName, lastName: lastName })
+            });
+            if(response.ok) {
+                btn.innerHTML = "Başarıyla Kaydedildi! ✓";
+                btn.classList.replace("btn-success", "btn-primary");
+                setTimeout(() => {
+                    const profileModalEl = document.getElementById('profileModal');
+                    const modal = bootstrap.Modal.getInstance(profileModalEl);
+                    modal.hide();
+                }, 1500);
+            } else {
+                btn.innerHTML = "Hata Oluştu!";
+                btn.classList.replace("btn-success", "btn-danger");
+            }
+        } catch(err) {
+            btn.innerHTML = "Sunucuya Ulaşılamadı!";
+            btn.classList.replace("btn-success", "btn-danger");
+        }
+        setTimeout(() => {
+            btn.innerHTML = "İsim Bilgilerini Kaydet";
+            btn.classList.remove("btn-primary", "btn-danger");
+            btn.classList.add("btn-success");
+            btn.disabled = false;
+        }, 3000);
+    });
+
+    let selectedGroupUsers = [];
+    let groupSearchTimeout;
+    document.getElementById('groupModal').addEventListener('show.bs.modal', function () {
+        selectedGroupUsers = [];
+        document.getElementById('selectedUsersList').innerHTML = '';
+        document.getElementById('groupSearchResults').innerHTML = '';
+        document.getElementById('newGroupName').value = '';
+        const imgInput = document.getElementById('newGroupImage');
+        if(imgInput) imgInput.value = '';
+        document.getElementById('groupUserSearchInput').value = '';
+    });
+
+    document.getElementById('groupUserSearchInput').addEventListener('input', function() {
+        clearTimeout(groupSearchTimeout);
+        const query = this.value.trim();
+        const resultsDiv = document.getElementById('groupSearchResults');
+        if (query.length === 0) {
+            resultsDiv.innerHTML = '';
+            return;
+        }
+        resultsDiv.innerHTML = "<div class='text-center mt-2 text-muted'>Aranıyor...</div>";
+        groupSearchTimeout = setTimeout(async () => {
+            try {
+                const res = await fetch(`${apiBaseUrl}/api/user/search/${query}`);
+                if (!res.ok) {
+                    resultsDiv.innerHTML = "<div class='text-center mt-2 text-warning'>Kullanıcı bulunamadı.</div>";
+                    return;
+                }
+                const users = await res.json();
+                resultsDiv.innerHTML = '';
+                users.forEach(u => {
+                    if(selectedGroupUsers.includes(u.id)) return;
+                    const div = document.createElement('div');
+                    div.className = "d-flex align-items-center justify-content-between p-2 mb-1 rounded";
+                    div.style.backgroundColor = "#1e1f22";
+                    div.style.cursor = "pointer";
+                    div.innerHTML = `
+                        <div class="d-flex align-items-center">
+                            <img src="/images/profiles/${u.profileImage}" class="rounded-circle me-2" style="width: 30px; height: 30px; object-fit: cover;">
+                            <span class="text-white">@@${u.username}</span>
+                        </div>
+                        <button class="btn btn-sm btn-success">+</button>
+                    `;
+                    div.onclick = () => {
+                        selectedGroupUsers.push(u.id);
+                        const li = document.createElement('li');
+                        li.className = "d-flex justify-content-between align-items-center mb-2 p-1 rounded";
+                        li.style.backgroundColor = "#1e1f22";
+                        li.innerHTML = `
+                            <span class="text-white ms-2">@@${u.username}</span>
+                            <button class="btn btn-sm btn-danger py-0 px-2 fw-bold">X</button>
+                        `;
+                        li.querySelector('button').onclick = function() {
+                            li.remove();
+                            selectedGroupUsers = selectedGroupUsers.filter(id => id !== u.id);
+                        };
+                        document.getElementById('selectedUsersList').appendChild(li);
+                        resultsDiv.innerHTML = '';
+                        document.getElementById('groupUserSearchInput').value = '';
+                    };
+                    resultsDiv.appendChild(div);
+                });
+            } catch(err) {
+                resultsDiv.innerHTML = "<div class='text-center mt-2 text-danger'>Bağlantı hatası.</div>";
+            }
+        }, 500);
+    });
+
+       async function submitNewGroup() {
+        const groupName = document.getElementById('newGroupName').value.trim();
+        const fileInput = document.getElementById('newGroupImage');
+
+        if(!groupName) return alert("Lütfen grup adını girin!");
+        if(selectedGroupUsers.length === 0) return alert("Gruba en az 1 kişi eklemelisiniz!");
+
+        const formData = new FormData();
+        formData.append("GroupName", groupName);
+        formData.append("CreatorId", currentUserId);
+
+        selectedGroupUsers.forEach(id => {
+            formData.append("MemberIds", id);
+        });
+
+        if (fileInput && fileInput.files.length > 0) {
+            formData.append("GroupImage", fileInput.files[0]);
+        }
+
+        const btn = document.querySelector('#groupModal .btn-discord');
+        const originalText = btn.innerText;
+        btn.innerText = "Oluşturuluyor...";
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`${apiBaseUrl}/api/chat/create-advanced-group`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if(res.ok) {
+                alert("Grup başarıyla oluşturuldu!");
+                const modalEl = document.getElementById('groupModal');
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                modal.hide();
+                loadMyChats();
+            } else {
+                // YENİLİK: Sadece "hata oluştu" demek yerine API'nin bize gönderdiği gerçek itirafı ekrana basıyoruz
+                const errorText = await res.text();
+                alert("Grup kurulamadı!\n" + errorText);
+            }
+        } catch(err) {
+            alert("Sunucuya bağlanılamadı: " + err);
+        } finally {
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+    }
+</script>
